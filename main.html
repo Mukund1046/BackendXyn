@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Cycle Bengaluru | Story & Locator</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        safelist: [ 'bg-green-100', 'text-green-800', 'bg-green-500', 'bg-blue-100', 'text-blue-800', 'bg-blue-500', 'bg-purple-100', 'text-purple-800', 'bg-purple-500', 'bg-red-100', 'text-red-800', 'bg-red-500', 'bg-orange-100', 'text-orange-800', 'bg-orange-500', 'bg-gray-100', 'text-gray-800', 'bg-gray-500', 'bg-yellow-100', 'border-yellow-300', 'text-yellow-400', 'text-gray-300' ]
+      }
+    </script>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Poppins', sans-serif; } html { scroll-behavior: smooth; }
+        #map { height: 500px; z-index: 0; }
+        .filter-btn.active-filter { background-color: #16a34a; color: white; }
+        .story-container { max-width: 700px; } .step { display: none; } .step.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        #location-modal { transition: opacity 0.3s ease; }
+        .star-rating input[type="radio"] { display: none; }
+        .star-rating label { font-size: 2.5rem; color: #d1d5db; cursor: pointer; transition: color 0.2s; }
+        .star-rating input[type="radio"]:checked ~ label,
+        .star-rating label:hover,
+        .star-rating label:hover ~ label { color: #f59e0b; }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <header class="bg-white shadow-md sticky top-0 z-20">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-green-700">E-Cycle Bengaluru</h1>
+            <nav class="space-x-4">
+                <a href="#story-section" class="text-gray-600 hover:text-green-700">The Story</a>
+                <a href="#item-checker-section" class="text-gray-600 hover:text-green-700">Item Checker</a>
+                <a href="#locator-section" class="text-gray-600 hover:text-green-700">Find a Center</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-6 py-8">
+        <section id="story-section" class="mb-16">
+            <div class="story-container bg-white rounded-2xl shadow-lg p-10 mx-auto text-center">
+                 <div id="step1" class="step active">
+                    <h1 class="text-3xl font-bold text-indigo-900 mb-4">Every Gadget Has a Story.</h1>
+                    <p class="text-gray-600 mb-6">Follow its life, make choices, and see the real-world impact.</p>
+                    <button id="startBtn" class="bg-indigo-600 text-white font-bold py-3 px-8 rounded-full hover:bg-indigo-700 transition">[ Start the Journey ]</button>
+                </div>
+                <div id="step2" class="step">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">The Inevitable Crack</h2>
+                    <p class="text-gray-600 mb-6">For two years, your phone is your constant companion. But one day, the screen is now visibly cracked. What do you do?</p>
+                    <div class="flex flex-col md:flex-row gap-4">
+                        <div class="flex-1 border-2 border-gray-200 rounded-lg p-6 hover:border-green-400 transition">
+                            <h3 class="text-xl font-bold mb-2">Repair It 🛠️</h3>
+                            <p class="text-sm text-gray-500 mb-4">"The screen is just cracked. I'll find a local shop to fix it."</p>
+                            <button id="repairBtn" class="bg-green-500 text-white font-bold py-2 px-6 rounded-full w-full hover:bg-green-600 transition">Choose Repair</button>
+                        </div>
+                        <div class="flex-1 border-2 border-gray-200 rounded-lg p-6 hover:border-amber-400 transition">
+                            <h3 class="text-xl font-bold mb-2">Replace It 📱</h3>
+                            <p class="text-sm text-gray-500 mb-4">"It's old anyway, and the new model just came out. Time for an upgrade."</p>
+                            <button id="replaceBtn" class="bg-amber-500 text-white font-bold py-2 px-6 rounded-full w-full hover:bg-amber-600 transition">Choose Replace</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="step3a" class="step">
+                    <h2 class="text-2xl font-bold text-green-700 mb-2">The Reward of Repair</h2>
+                    <p class="text-gray-600 mb-6">You find a small, local repair shop. For a fraction of the cost, your phone is as good as new. You've saved money, supported a local business, and protected the planet.</p>
+                     <button class="restartBtn bg-indigo-600 text-white font-bold py-3 px-8 rounded-full hover:bg-indigo-700 transition">[ Start Over ]</button>
+                </div>
+                <div id="step3b" class="step">
+                    <h2 class="text-2xl font-bold text-red-700 mb-2">The Cost of Replacement</h2>
+                    <p class="text-gray-600 mb-6">You buy the latest model. The old phone is tossed into a drawer, forgotten, and eventually ends up in a landfill, leaking toxic materials.</p>
+                     <button class="restartBtn bg-indigo-600 text-white font-bold py-3 px-8 rounded-full hover:bg-indigo-700 transition">[ Start Over ]</button>
+                </div>
+            </div>
+        </section>
+        
+        <section id="item-checker-section" class="mb-16 bg-white p-8 rounded-2xl shadow-lg text-center">
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Is This E-Waste?</h2>
+            <p class="text-gray-600 mb-6">Enter an item name to see if it's e-waste and how to dispose of it.</p>
+            <div class="flex flex-col md:flex-row gap-2 max-w-xl mx-auto">
+                <input type="text" id="item-checker-input" placeholder="e.g., Television, TV, Phone, Fridge..." class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                <button id="item-checker-btn" class="bg-green-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-green-700 transition">Check</button>
+            </div>
+            <div id="item-checker-result" class="mt-6 text-left max-w-xl mx-auto space-y-4"></div>
+        </section>
+
+        <section id="locator-section" class="bg-white p-8 rounded-2xl shadow-lg">
+            <div class="text-center mb-4">
+                <h3 class="text-3xl font-bold text-gray-800">Collection Centers Locator</h3>
+            </div>
+            <div id="filter-container" class="flex flex-wrap justify-center gap-2 mb-4">
+                <button class="filter-btn active-filter px-4 py-2 bg-gray-200 text-gray-700 rounded-full transition" data-filter="all">All</button>
+                <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded-full transition" data-filter="Recycler">Recyclers</button>
+                <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded-full transition" data-filter="collection-dropoff">Collection Center / Drop-off Point</button>
+                <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded-full transition" data-filter="Scrap Dealer">Scrap Dealers</button>
+                <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded-full transition" data-filter="Hazardous Waste Facility">Hazardous Waste</button>
+            </div>
+            <div class="flex flex-col md:flex-row gap-4 mb-6">
+                <input type="text" id="search-bar" placeholder="Search by name or area..." class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                <button id="find-near-me-btn" class="bg-blue-500 text-white font-semibold px-4 py-2 rounded-lg hover:bg-blue-600 transition whitespace-nowrap">📍 Find Near Me</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div id="map" class="rounded-lg shadow-inner border border-gray-200"></div>
+                <div id="location-list" class="h-[500px] overflow-y-auto space-y-4 pr-2"></div>
+            </div>
+        </section>
+    </main>
+
+    <div id="location-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 z-50 flex justify-center items-center p-4">
+        <div class="bg-white rounded-lg shadow-2xl max-w-2xl w-full p-6 relative max-h-[90vh] flex flex-col">
+            <button id="modal-close-btn" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-2xl z-10">&times;</button>
+            <div class="flex-shrink-0">
+                <h3 id="modal-name" class="text-2xl font-bold text-gray-800 mb-2">Location Name</h3>
+                <p id="modal-address" class="text-gray-600 mb-2">Location Address</p>
+                <div id="modal-tags" class="mb-4"></div>
+                <div id="modal-avg-rating" class="flex items-center gap-2 text-lg font-semibold text-gray-700 mb-4"></div>
+                <div id="modal-pickup-container" class="mb-4"></div>
+            </div>
+            <hr class="my-4">
+            <div class="flex-grow overflow-y-auto pr-2">
+                <h4 class="font-bold text-xl mb-2">Reviews</h4>
+                <div id="reviews-list" class="space-y-4 mb-6"></div>
+            </div>
+            <hr class="my-4">
+            <div class="flex-shrink-0">
+                <h4 class="font-bold text-xl mb-2">Leave a Review</h4>
+                <form id="review-form">
+                    <div class="star-rating flex flex-row-reverse justify-end mb-2">
+                        <input type="radio" id="star5" name="rating" value="5" /><label for="star5" title="5 stars">★</label>
+                        <input type="radio" id="star4" name="rating" value="4" /><label for="star4" title="4 stars">★</label>
+                        <input type="radio" id="star3" name="rating" value="3" /><label for="star3" title="3 stars">★</label>
+                        <input type="radio" id="star2" name="rating" value="2" /><label for="star2" title="2 stars">★</label>
+                        <input type="radio" id="star1" name="rating" value="1" /><label for="star1" title="1 star">★</label>
+                    </div>
+                    <input type="text" id="review-name" name="name" placeholder="Your Name" class="w-full p-2 border border-gray-300 rounded-md mb-2" required>
+                    <textarea id="review-comment" name="comment" placeholder="Your experience..." rows="3" class="w-full p-2 border border-gray-300 rounded-md mb-2" required></textarea>
+                    <button type="submit" class="bg-green-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-green-700 transition w-full">Submit Review</button>
+                    <p id="review-feedback" class="text-sm text-center mt-2"></p>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <footer class="bg-gray-800 text-white mt-12">
+        <div class="container mx-auto px-6 py-4 text-center">
+            <p>&copy; 2025 E-Cycle Bengaluru Project.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const steps = document.querySelectorAll('.step');
+            const startBtn = document.getElementById('startBtn');
+            const repairBtn = document.getElementById('repairBtn');
+            const replaceBtn = document.getElementById('replaceBtn');
+            const restartBtns = document.querySelectorAll('.restartBtn'); 
+
+            const showStep = id => {
+                steps.forEach(s => {
+                    if (s.id === id) s.classList.add('active');
+                    else s.classList.remove('active');
+                });
+            };
+
+            if(startBtn) startBtn.addEventListener('click', () => showStep('step2'));
+            if(repairBtn) repairBtn.addEventListener('click', () => showStep('step3a'));
+            if(replaceBtn) replaceBtn.addEventListener('click', () => showStep('step3b'));
+            
+            restartBtns.forEach(btn => {
+                btn.addEventListener('click', () => showStep('step1'));
+            });
+        });
+    </script>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, doc, addDoc, getDocs, query, where, onSnapshot, Timestamp, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const firebaseConfig = { apiKey: "AIzaSyBzWWsq_pQ9u9dtUtHfxVHmcVfdn4G6Z0Y", authDomain: "e-cycle-bengaluru.firebaseapp.com", projectId: "e-cycle-bengaluru", storageBucket: "e-cycle-bengaluru.appspot.com", messagingSenderId: "200485726885", appId: "1:200485726885:web:1af5b23fdbe81edcc73b4c", measurementId: "G-68QR5SWV0W" };
+            
+            const app = initializeApp(firebaseConfig);
+            const db = getFirestore(app);
+            const map = L.map('map').setView([12.9716, 77.5946], 11);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
+
+            let allLocations = [], currentOpenLocationId = null, unsubscribeReviews = null, ewasteItems = [], mapMarkers = [], userMarker = null;
+
+            const modalAvgRating = document.getElementById('modal-avg-rating');
+            const modalPickupContainer = document.getElementById('modal-pickup-container');
+            const reviewsList = document.getElementById('reviews-list');
+            const reviewForm = document.getElementById('review-form');
+            const reviewFeedback = document.getElementById('review-feedback');
+            const locationListElement = document.getElementById('location-list');
+            const findNearMeBtn = document.getElementById('find-near-me-btn');
+            const searchBar = document.getElementById('search-bar');
+            const filterContainer = document.getElementById('filter-container');
+            const modal = document.getElementById('location-modal');
+            const modalCloseBtn = document.getElementById('modal-close-btn');
+            const modalName = document.getElementById('modal-name');
+            const modalAddress = document.getElementById('modal-address');
+            const modalTags = document.getElementById('modal-tags');
+            const itemCheckerInput = document.getElementById('item-checker-input');
+            const itemCheckerBtn = document.getElementById('item-checker-btn');
+            const itemCheckerResult = document.getElementById('item-checker-result');
+
+            const itemAliasMap = {
+                'tv': 'television', 'phone': 'smartphone', 'mobile': 'smartphone', 'cellphone': 'smartphone',
+                'computer': 'computer', 'pc': 'computer', 'fridge': 'refrigerator', 'ac': 'air conditioner'
+            };
+            const typeStyles = {
+                'Recycler': { color: 'green', svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>` },
+                'Drop-off Point': { color: 'orange', svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>` },
+                'Collection Center': { color: 'orange', svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>` },
+                'Scrap Dealer': { color: 'purple', svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>` },
+                'Hazardous Waste Facility': { color: 'red', svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>` },
+                'Default': { color: 'gray', svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`}
+            };
+            
+            // --- FIX: ALL FUNCTIONS RESTORED ---
+            function checkItem() {
+                const userInput = itemCheckerInput.value.trim().toLowerCase();
+                if (!userInput) {
+                    itemCheckerResult.innerHTML = `<p class="text-red-600">Please enter an item name.</p>`;
+                    return;
+                }
+                const searchTerm = itemAliasMap[userInput] || userInput;
+                const results = ewasteItems.filter(item => item.itemName.toLowerCase().includes(searchTerm));
+                if (results.length === 0) {
+                    itemCheckerResult.innerHTML = `<div class="p-4 rounded-lg bg-yellow-100 border border-yellow-300"><h4 class="font-bold">Item Not Found</h4><p>We don't have information on "${itemCheckerInput.value.trim()}" yet. Try another keyword.</p></div>`;
+                } else {
+                    const resultsHtml = results.map(item => {
+                        const resultColor = item.isEwaste ? 'red' : 'green';
+                        const resultTitle = item.isEwaste ? 'This IS E-Waste' : 'This is NOT E-Waste';
+                        return `<div class="p-4 rounded-lg bg-${resultColor}-100 border border-${resultColor}-300"><h4 class="font-bold text-gray-800 text-lg">${item.itemName}</h4><p class="font-semibold text-${resultColor}-800">${resultTitle}</p><p class="text-gray-700 mt-2">${item.disposalNotes}</p></div>`;
+                    }).join('');
+                    itemCheckerResult.innerHTML = resultsHtml;
+                }
+            }
+
+            async function showModal(location) {
+                currentOpenLocationId = location.id;
+                modalName.textContent = location.name;
+                modalAddress.textContent = location.address;
+                const style = typeStyles[location.type] || typeStyles['Default'];
+                modalTags.innerHTML = `<span class="inline-block bg-${style.color}-100 text-${style.color}-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">${location.type}</span>`;
+                modalAvgRating.innerHTML = '';
+                modalPickupContainer.innerHTML = '';
+                reviewsList.innerHTML = '<p class="text-gray-500">Loading reviews...</p>';
+                reviewFeedback.textContent = '';
+                reviewForm.reset();
+
+                if (location.pickupEmail) {
+                    const mailtoLink = `mailto:${location.pickupEmail}?subject=E-Waste Pickup Request for ${location.name}&body=Hello, I would like to schedule an e-waste pickup. My address is: [YOUR ADDRESS HERE]. The items I have are: [LIST ITEMS HERE]. Thank you.`;
+                    modalPickupContainer.innerHTML = `<a href="${mailtoLink}" class="inline-block bg-blue-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-blue-700 transition">Schedule a Pickup</a>`;
+                }
+
+                const reviewsRef = collection(db, "collection_centres", location.id, "reviews");
+                const q = query(reviewsRef, orderBy("createdAt", "desc"));
+                if (unsubscribeReviews) unsubscribeReviews();
+                unsubscribeReviews = onSnapshot(q, (snapshot) => {
+                    if (snapshot.empty) {
+                        reviewsList.innerHTML = '<p class="text-gray-500">Be the first to leave a review!</p>';
+                        modalAvgRating.innerHTML = '<span>No reviews yet</span>';
+                        return;
+                    }
+                    let totalRating = 0;
+                    let reviewsHTML = '';
+                    snapshot.forEach(doc => {
+                        const review = doc.data();
+                        totalRating += review.rating;
+                        const reviewDate = review.createdAt ? review.createdAt.toDate().toLocaleDateString() : '';
+                        reviewsHTML += `<div class="border-b border-gray-200 pb-3"><div class="flex items-center mb-1"><span class="font-bold text-gray-800">${review.name || 'Anonymous'}</span><span class="text-yellow-400 ml-3">${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}</span></div><p class="text-gray-600">${review.comment}</p><p class="text-xs text-gray-400 mt-1">${reviewDate}</p></div>`;
+                    });
+                    const avgRating = (totalRating / snapshot.size).toFixed(1);
+                    reviewsList.innerHTML = reviewsHTML;
+                    modalAvgRating.innerHTML = `<span class="text-yellow-400 text-2xl">★</span><span>${avgRating}</span><span class="text-gray-500 font-normal">(${snapshot.size} reviews)</span>`;
+                });
+                modal.classList.remove('hidden');
+            }
+
+            function hideModal() {
+                if (unsubscribeReviews) {
+                    unsubscribeReviews();
+                    unsubscribeReviews = null;
+                }
+                currentOpenLocationId = null;
+                modal.classList.add('hidden');
+            }
+            
+            function renderLocations(locationsToDisplay) {
+                locationListElement.innerHTML = '';
+                mapMarkers.forEach(marker => map.removeLayer(marker));
+                mapMarkers = [];
+                if (!locationsToDisplay || locationsToDisplay.length === 0) {
+                    locationListElement.innerHTML = `<p class="text-gray-500 text-center p-4">No locations found.</p>`;
+                    return;
+                }
+                locationsToDisplay.forEach(location => {
+                    const style = typeStyles[location.type] || typeStyles['Default'];
+                    const listItem = document.createElement('div');
+                    listItem.className = 'p-4 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer border border-transparent hover:border-green-500 transition';
+                    let distanceHTML = location.distance != null ? `<p class="text-sm font-semibold text-blue-600">${location.distance.toFixed(1)} km away</p>` : '';
+                    listItem.innerHTML = `<h4 class="font-bold text-lg text-gray-800">${location.name}</h4><p class="text-gray-600 text-sm">${location.address}</p>${distanceHTML}<span class="inline-block bg-${style.color}-100 text-${style.color}-800 text-xs font-semibold mt-2 px-2.5 py-0.5 rounded-full">${location.type}</span>`;
+                    listItem.addEventListener('click', () => showModal(location));
+                    locationListElement.appendChild(listItem);
+                    if (typeof location.lat === 'number' && typeof location.lng === 'number' && !isNaN(location.lat) && !isNaN(location.lng)) {
+                        const markerIcon = L.divIcon({ html: `<div class="p-1 rounded-full bg-${style.color}-500 shadow-lg">${typeStyles[location.type]?.svg || typeStyles['Default'].svg}</div>`, className: '', iconSize: [30, 30], iconAnchor: [15, 15] });
+                        const marker = L.marker([location.lat, location.lng], { icon: markerIcon }).addTo(map);
+                        marker.bindPopup(`<b>${location.name}</b><br>${location.type}`);
+                        mapMarkers.push(marker);
+                    }
+                });
+            }
+
+            function haversineDistance(lat1, lon1, lat2, lon2) {
+                const R = 6371; // km
+                const dLat = (lat2 - lat1) * Math.PI / 180;
+                const dLon = (lon2 - lon1) * Math.PI / 180;
+                const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                return R * c;
+            }
+
+            function updateDisplay() {
+                const searchTerm = searchBar.value.trim().toLowerCase();
+                const activeFilter = document.querySelector('.filter-btn.active-filter').dataset.filter;
+                let filteredLocations = allLocations;
+
+                if (activeFilter === 'collection-dropoff') {
+                    filteredLocations = allLocations.filter(loc => 
+                        loc.type.toLowerCase() === 'collection center' || loc.type.toLowerCase() === 'drop-off point'
+                    );
+                } else if (activeFilter !== 'all') {
+                    filteredLocations = allLocations.filter(loc => loc.type.toLowerCase() === activeFilter.toLowerCase());
+                }
+                
+                if (searchTerm) {
+                    filteredLocations = filteredLocations.filter(loc => 
+                        (loc.name && loc.name.toLowerCase().includes(searchTerm)) || 
+                        (loc.address && loc.address.toLowerCase().includes(searchTerm))
+                    );
+                }
+                renderLocations(filteredLocations);
+            }
+            
+            reviewForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(reviewForm);
+                const rating = parseInt(formData.get('rating'));
+                const name = (formData.get('name') || '').trim();
+                const comment = (formData.get('comment') || '').trim();
+                if (!rating || !name || !comment) {
+                    reviewFeedback.textContent = "Please fill out all fields and select a rating.";
+                    reviewFeedback.className = "text-red-600 text-sm text-center mt-2";
+                    return;
+                }
+                try {
+                    const reviewsRef = collection(db, "collection_centres", currentOpenLocationId, "reviews");
+                    await addDoc(reviewsRef, { name, comment, rating, createdAt: Timestamp.now() });
+                    reviewForm.reset();
+                    reviewFeedback.textContent = "Thank you for your review!";
+                    reviewFeedback.className = "text-green-600 text-sm text-center mt-2";
+                } catch (error) {
+                    console.error("Error adding review: ", error);
+                    reviewFeedback.textContent = "Could not submit review. Please try again.";
+                    reviewFeedback.className = "text-red-600 text-sm text-center mt-2";
+                }
+            });
+
+            modalCloseBtn.addEventListener('click', hideModal);
+            itemCheckerBtn.addEventListener('click', checkItem);
+            itemCheckerInput.addEventListener('keyup', (event) => { if (event.key === 'Enter') checkItem(); });
+
+            filterContainer.addEventListener('click', (e) => {
+                if (e.target.tagName !== 'BUTTON') return;
+                document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active-filter'));
+                e.target.classList.add('active-filter');
+                updateDisplay();
+            });
+            searchBar.addEventListener('keyup', updateDisplay);
+            findNearMeBtn.addEventListener('click', () => {
+                 if (!navigator.geolocation) {
+                    alert("Geolocation is not supported by your browser.");
+                    return;
+                }
+                findNearMeBtn.textContent = 'Finding...';
+                findNearMeBtn.disabled = true;
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const { latitude, longitude } = position.coords;
+                        const activeFilter = document.querySelector('.filter-btn.active-filter').dataset.filter;
+                        let locationsToSort;
+                        if (activeFilter === 'all') {
+                            locationsToSort = [...allLocations];
+                        } else if (activeFilter === 'collection-dropoff') {
+                            locationsToSort = allLocations.filter(loc =>
+                                loc.type.toLowerCase() === 'collection center' || loc.type.toLowerCase() === 'drop-off point'
+                            );
+                        } else {
+                            locationsToSort = allLocations.filter(loc => loc.type.toLowerCase() === activeFilter.toLowerCase());
+                        }
+                        locationsToSort.forEach(loc => {
+                            loc.distance = haversineDistance(latitude, longitude, loc.lat, loc.lng);
+                        });
+                        locationsToSort.sort((a, b) => a.distance - b.distance);
+                        renderLocations(locationsToSort);
+                         if (userMarker) map.removeLayer(userMarker);
+                        userMarker = L.circleMarker([latitude, longitude], { radius: 8, color: '#ffffff', weight: 2, fillColor: '#007bff', fillOpacity: 1 }).addTo(map);
+                        map.setView([latitude, longitude], 13);
+                        findNearMeBtn.textContent = '📍 Find Near Me';
+                        findNearMeBtn.disabled = false;
+                    },
+                    () => {
+                        alert("Unable to retrieve your location. Please enable location services.");
+                        findNearMeBtn.textContent = '📍 Find Near Me';
+                        findNearMeBtn.disabled = false;
+                    }
+                );
+            });
+            
+            async function fetchEwasteItems() {
+                try {
+                    const querySnapshot = await getDocs(collection(db, "ewaste_items"));
+                    ewasteItems = querySnapshot.docs.map(doc => doc.data());
+                    console.log(`Successfully fetched ${ewasteItems.length} e-waste item definitions.`);
+                } catch (error) {
+                    console.error("Error fetching e-waste items:", error);
+                }
+            }
+            
+            async function fetchLocationsFromFirestore() {
+                 try {
+                    locationListElement.innerHTML = `<p class="text-gray-500 text-center p-4">Loading centers...</p>`;
+                    const querySnapshot = await getDocs(collection(db, "collection_centres"));
+                    allLocations = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    console.log(`Successfully fetched ${allLocations.length} locations from Firestore.`);
+                    updateDisplay();
+                } catch (error) {
+                    console.error("Firebase fetch error: ", error);
+                    locationListElement.innerHTML = `<p class="text-red-600 font-semibold text-center p-4">Error: Could not load locations.</p>`;
+                }
+            }
+
+            fetchEwasteItems();
+            fetchLocationsFromFirestore();
+        });
+    </script>
+</body>
+</html>

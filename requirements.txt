@@ -1,0 +1,25 @@
+# FastAPI & Server
+fastapi
+uvicorn[standard]
+python-multipart
+
+# Services & APIs
+supabase
+python-dotenv
+groq
+
+# Data Validation
+pydantic
+
+# Document Processing
+nltk
+Pillow
+docling
+
+# Local AI Models (Hugging Face & ONNX)
+torch
+accelerate
+bitsandbytes
+transformers
+optimum[onnxruntime]
+onnxruntime-gpu
