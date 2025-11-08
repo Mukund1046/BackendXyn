@@ -199,16 +199,32 @@ async def extract_entities_with_groq(message: str) -> Optional[Dict[str, Any]]:
         return None
 
 async def generate_chat_response_with_groq(message: str, history: Optional[List[ChatMessage]] = None) -> str:
-    if not groq_client: raise HTTPException(status_code=503, detail="AI service unavailable.")
+    if not groq_client: 
+        print("[!] Groq client not initialized")
+        raise HTTPException(status_code=503, detail="AI service unavailable.")
+    
     messages = [{"role": msg.role, "content": msg.content} for msg in history] if history else []
     messages.append({"role": "user", "content": message})
-    system_prompt = "You are a helpful AI assistant."
+    system_prompt = "You are a helpful AI assistant specializing in Medicare and healthcare guidance."
+    
+    print(f"[*] Calling Groq API with model: {GROQ_MODEL_NAME}")
+    print(f"[*] Message count: {len(messages) + 1}")
+    
     try:
-        completion = await asyncio.to_thread(groq_client.chat.completions.create, messages=[{"role": "system", "content": system_prompt}] + messages, model=GROQ_MODEL_NAME)
-        return completion.choices[0].message.content
+        completion = await asyncio.to_thread(
+            groq_client.chat.completions.create, 
+            messages=[{"role": "system", "content": system_prompt}] + messages, 
+            model=GROQ_MODEL_NAME
+        )
+        response = completion.choices[0].message.content
+        print(f"[✓] Groq API responded successfully")
+        return response
     except Exception as e:
-        print(f"Groq chat generation failed: {e}")
-        return "I am having trouble connecting to my services right now."
+        print(f"[✗] Groq chat generation failed: {e}")
+        print(f"[✗] Error type: {type(e).__name__}")
+        import traceback
+        traceback.print_exc()
+        raise Exception(f"Groq API error: {str(e)}")
 
 async def generate_structured_stress_response_with_groq(message: str) -> Optional[StructuredChatPayload]:
     if not groq_client: raise HTTPException(status_code=503, detail="AI service unavailable.")
@@ -319,43 +335,101 @@ async def generate_game_suggestions(
 
 @app.post("/documents/parse", tags=["Documents"], response_model=DocumentText)
 async def parse_document(file: UploadFile = File(...)):
+    """
+    Parse PDF/DOCX documents with advanced Docling processing.
+    Optimized for medical documents with table and image extraction.
+    """
     temp_file_path = None
     try:
-        # Save uploaded file to a temporary file so Docling can process it by path
+        # Validate file type
+        allowed_extensions = ['.pdf', '.docx', '.doc', '.png', '.jpg', '.jpeg']
+        file_ext = Path(file.filename).suffix.lower()
+        if file_ext not in allowed_extensions:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Unsupported file type: {file_ext}. Allowed: {', '.join(allowed_extensions)}"
+            )
+
+        # Save uploaded file to a temporary file
         with tempfile.NamedTemporaryFile(delete=False, suffix=file.filename) as temp_file:
             content = await file.read()
             temp_file.write(content)
             temp_file_path = temp_file.name
 
-        # Initialize the converter and process the document
-        converter = DocumentConverter()
-        result = converter.convert(source=temp_file_path)
+        print(f"[*] Processing document: {file.filename} ({len(content)} bytes)")
 
-        if not result.success:
-            error_details = ", ".join(result.errors) if result.errors else "Unknown error"
-            raise Exception(f"Docling failed to convert document: {error_details}")
+        # Configure Docling with optimal settings for medical documents
+        from docling.datamodel.base_models import InputFormat
+        from docling.datamodel.pipeline_options import PdfPipelineOptions
+        
+        pipeline_options = PdfPipelineOptions()
+        pipeline_options.do_ocr = True  # Enable OCR for scanned documents
+        pipeline_options.do_table_structure = True  # Extract table structures (lab results, medications)
+        pipeline_options.images_scale = 2.0  # High-resolution image processing
+        pipeline_options.generate_page_images = False  # Don't need page images for text extraction
+        
+        # Initialize converter with medical document optimization
+        from docling.document_converter import DocumentConverter, PdfFormatOption
+        
+        converter = DocumentConverter(
+            format_options={
+                InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options)
+            }
+        )
 
-        # Export the successfully processed document to markdown
+        # Convert document
+        print(f"[*] Converting document with Docling...")
+        result = await asyncio.to_thread(converter.convert, source=temp_file_path)
+
+        # Check conversion status
+        if result.status.name == "FAILURE":
+            error_details = ", ".join([str(e) for e in result.errors]) if result.errors else "Unknown error"
+            raise Exception(f"Document conversion failed: {error_details}")
+        
+        if result.status.name == "PARTIAL_SUCCESS":
+            print(f"[!] Warning: Partial conversion success. Some pages may have issues.")
+            if result.errors:
+                for error in result.errors:
+                    print(f"    - {error}")
+
+        # Export to markdown with enhanced formatting
         text = result.document.export_to_markdown()
+        
+        print(f"[✓] Successfully extracted {len(text)} characters from {file.filename}")
 
+    except HTTPException:
+        raise
     except Exception as e:
         import traceback
+        print(f"[✗] Error processing document:")
         print(traceback.format_exc())
-        raise HTTPException(status_code=500, detail=f"Error processing file with Docling: {str(e)}")
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Error processing document: {str(e)}"
+        )
     
     finally:
         # Ensure the temporary file is always deleted
         if temp_file_path and os.path.exists(temp_file_path):
-            os.remove(temp_file_path)
+            try:
+                os.remove(temp_file_path)
+            except Exception as e:
+                print(f"[!] Warning: Could not delete temp file: {e}")
     
     if not text or not text.strip():
-        raise HTTPException(status_code=400, detail="Could not extract text from document.")
+        raise HTTPException(
+            status_code=400, 
+            detail="Could not extract text from document. The document may be empty or corrupted."
+        )
     
     return DocumentText(text=text)
 
 # --- REWRITTEN ENDPOINT FOR BETTER KEYWORD EXTRACTION ---
 @app.post("/documents/extract-keywords", tags=["Documents"])
 async def extract_keywords_from_document(document: DocumentText):
+    """
+    Extract medical keywords and terms from document text using NLP.
+    """
     try:
         # 1. Tokenize and normalize case
         words = nltk.word_tokenize(document.text.lower())
@@ -382,20 +456,182 @@ async def extract_keywords_from_document(document: DocumentText):
         raise HTTPException(status_code=500, detail=f"Error extracting keywords: {str(e)}")
 
 
+@app.post("/documents/extract-medical-data", tags=["Documents"], response_model=MedicalDocumentData)
+async def extract_medical_data(file: UploadFile = File(...)):
+    """
+    Extract structured medical data from documents using Docling + AI.
+    Extracts: patient info, medications, conditions, lab results, insurance.
+    """
+    temp_file_path = None
+    try:
+        # Validate file type
+        allowed_extensions = ['.pdf', '.docx', '.doc']
+        file_ext = Path(file.filename).suffix.lower()
+        if file_ext not in allowed_extensions:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported file type: {file_ext}. Allowed: {', '.join(allowed_extensions)}"
+            )
+
+        # Save uploaded file
+        with tempfile.NamedTemporaryFile(delete=False, suffix=file.filename) as temp_file:
+            content = await file.read()
+            temp_file.write(content)
+            temp_file_path = temp_file.name
+
+        print(f"[*] Extracting medical data from: {file.filename}")
+
+        # Configure Docling for medical document processing
+        from docling.datamodel.base_models import InputFormat
+        from docling.datamodel.pipeline_options import PdfPipelineOptions
+        from docling.document_converter import DocumentConverter, PdfFormatOption
+        from docling_core.types.doc import DocItemLabel
+
+        pipeline_options = PdfPipelineOptions()
+        pipeline_options.do_ocr = True
+        pipeline_options.do_table_structure = True  # Critical for lab results
+        
+        converter = DocumentConverter(
+            format_options={
+                InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options)
+            }
+        )
+
+        # Convert document
+        result = await asyncio.to_thread(converter.convert, source=temp_file_path)
+        
+        if result.status.name == "FAILURE":
+            raise Exception("Document conversion failed")
+
+        doc = result.document
+        
+        # Extract structured text
+        full_text = doc.export_to_markdown()
+        
+        # Extract tables (for lab results, medications list)
+        tables_data = []
+        for table in doc.tables:
+            try:
+                df = table.export_to_dataframe()
+                tables_data.append({
+                    "headers": df.columns.tolist(),
+                    "rows": df.values.tolist()
+                })
+            except Exception as e:
+                print(f"[!] Could not export table: {e}")
+
+        print(f"[*] Extracted {len(tables_data)} tables from document")
+
+        # Use Groq AI to extract structured medical data
+        if groq_client:
+            extraction_prompt = f"""
+Extract medical information from this document. Return a JSON object with these exact fields:
+
+- patient_name: string (if found, otherwise null)
+- date_of_birth: string in YYYY-MM-DD format (if found, otherwise null)
+- document_date: string in YYYY-MM-DD format (if found, otherwise null)
+- medications: array of objects with keys: name, dosage, frequency, prescribing_doctor
+- conditions: array of objects with keys: condition_name, diagnosis_date, severity, notes
+- lab_results: array of objects with keys: test_name, value, unit, reference_range, date
+- insurance_info: object with any insurance-related information found
+
+Document Text:
+{full_text[:4000]}
+
+Tables Found:
+{json.dumps(tables_data[:3])}
+
+Return only valid JSON, no additional text.
+"""
+
+            try:
+                print(f"[*] Using AI to extract structured medical data...")
+                completion = await asyncio.to_thread(
+                    groq_client.chat.completions.create,
+                    messages=[{"role": "user", "content": extraction_prompt}],
+                    model=GROQ_MODEL_NAME,
+                    response_format={"type": "json_object"},
+                    temperature=0.1  # Low temperature for factual extraction
+                )
+                
+                extracted_json = json.loads(completion.choices[0].message.content)
+                print(f"[✓] Successfully extracted structured medical data")
+                
+                # Validate and return using Pydantic model
+                medical_data = MedicalDocumentData(**extracted_json)
+                return medical_data
+                
+            except Exception as e:
+                print(f"[!] AI extraction failed: {e}")
+                # Return empty structure if AI fails
+                return MedicalDocumentData()
+        else:
+            # No AI available, return basic structure
+            return MedicalDocumentData()
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        import traceback
+        print(f"[✗] Error extracting medical data:")
+        print(traceback.format_exc())
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error extracting medical data: {str(e)}"
+        )
+    
+    finally:
+        if temp_file_path and os.path.exists(temp_file_path):
+            try:
+                os.remove(temp_file_path)
+            except Exception as e:
+                print(f"[!] Warning: Could not delete temp file: {e}")
+
+
 @app.post("/chat/medical-guidance", tags=["Medical Chat"], response_model=MedicalChatResponse)
 async def medical_chat_guidance(request: MedicalChatRequest):
-    if not request.message.strip(): raise HTTPException(status_code=400, detail="Message cannot be empty.")
-    stress_keywords = ['stress', 'anxious', 'overwhelmed', 'panicking', 'worried']
-    if any(keyword in request.message.lower() for keyword in stress_keywords):
-        structured_payload = await generate_structured_stress_response_with_groq(request.message)
-        if not structured_payload: raise HTTPException(status_code=500, detail="Failed to generate structured response.")
+    print(f"[*] Received chat request:")
+    print(f"    Message: {request.message[:100]}...")
+    print(f"    History length: {len(request.history) if request.history else 0}")
+    
+    if not request.message.strip(): 
+        print(f"[!] Error: Empty message")
+        raise HTTPException(status_code=400, detail="Message cannot be empty.")
+    
+    # Extract just the user's actual question (after "User question:" if document context is included)
+    actual_user_message = request.message
+    if "User question:" in request.message:
+        actual_user_message = request.message.split("User question:")[-1].strip()
+    
+    # Only check for stress in the actual user question, not document context
+    stress_keywords = ['stressed', 'anxious', 'overwhelmed', 'panicking', 'worried', 'anxiety', 'panic']
+    # Use word boundaries to avoid false positives
+    message_words = set(actual_user_message.lower().split())
+    if any(keyword in message_words for keyword in stress_keywords):
+        print(f"[*] Detected stress keywords in user message, generating structured response")
+        structured_payload = await generate_structured_stress_response_with_groq(actual_user_message)
+        if not structured_payload: 
+            print(f"[!] Failed to generate structured response")
+            raise HTTPException(status_code=500, detail="Failed to generate structured response.")
         return MedicalChatResponse(response_type="structured", structured_content=structured_payload)
 
-    response_content, extracted_info = await asyncio.gather(
-        generate_chat_response_with_groq(request.message, request.history),
-        extract_entities_with_groq(request.message)
-    )
-    if not response_content: raise HTTPException(status_code=500, detail="Failed to generate chat response.")
+    print(f"[*] Generating normal chat response with Groq")
+    try:
+        response_content, extracted_info = await asyncio.gather(
+            generate_chat_response_with_groq(request.message, request.history),
+            extract_entities_with_groq(request.message)
+        )
+        print(f"[✓] Generated response: {response_content[:100] if response_content else 'None'}...")
+    except Exception as e:
+        print(f"[✗] Error generating response: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Error generating response: {str(e)}")
+    
+    if not response_content: 
+        print(f"[!] Empty response from Groq")
+        raise HTTPException(status_code=500, detail="Failed to generate chat response.")
+    
     return MedicalChatResponse(response_type="text", text_content=response_content, extracted_info=extracted_info)
 
 @app.post("/checkin", tags=["User Data"])
