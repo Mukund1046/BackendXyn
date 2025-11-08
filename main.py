@@ -258,6 +258,10 @@ async def generate_structured_stress_response_with_groq(message: str) -> Optiona
 app = FastAPI(title="Cognitive Health App API - DDA Enabled", version="6.0.7")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
+# Import and include games router
+from routes.games import router as games_router
+app.include_router(games_router)
+
 @app.on_event("startup")
 async def startup_event():
     global screener_pipe, groq_client
