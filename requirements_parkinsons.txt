@@ -1,0 +1,17 @@
+# Parkinson's Detection Module Dependencies
+
+# Audio processing
+pydub==0.25.1
+praat-parselmouth==0.4.3
+librosa==0.10.1
+
+# Data processing and ML
+pandas==2.3.2
+numpy==2.3.2
+scikit-learn==1.6.1
+joblib==1.4.2
+tensorflow==2.20.0
+xgboost
+
+# Database (already in main requirements)
+# asyncpg==0.30.0

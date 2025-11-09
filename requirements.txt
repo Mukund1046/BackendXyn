@@ -11,10 +11,27 @@ groq
 # Data Validation
 pydantic
 
+# Scientific Computing
+scipy
+numpy
+pandas
+
+# Audio Processing
+librosa
+soundfile
+pydub
+praat-parselmouth
+
 # Document Processing
 nltk
 Pillow
 docling
+
+# Machine Learning
+scikit-learn
+joblib
+tensorflow
+xgboost
 
 # Local AI Models (Hugging Face & ONNX)
 torch

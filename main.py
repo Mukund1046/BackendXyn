@@ -149,8 +149,10 @@ def get_supabase_client() -> Client:
         raise HTTPException(status_code=503, detail="Database service not configured.")
     return create_client(url, key)
 
-async def get_current_user_id() -> str:
-    return "cd2508c0-69ff-4029-aef5-07741cfdaefa" # WARNING: For development only
+# Import authentication middleware from auth.py
+from auth import get_current_user, get_current_user_id
+
+# Old hardcoded user ID removed - now using real JWT authentication
 
 # --- Helper function for Dynamic Difficulty Adjustment (DDA) ---
 async def adjust_difficulty_for_user(game: GameConcept, user_id: str, supabase: Client) -> GameConcept:
@@ -261,6 +263,15 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, 
 # Import and include games router
 from routes.games import router as games_router
 app.include_router(games_router)
+
+# Import and include Parkinson's routers
+from routes.parkinsons import subjects, health_conditions, vowel_test, speech_test, drawing_test, tapping_test
+app.include_router(subjects.router, prefix="/api")
+app.include_router(health_conditions.router, prefix="/api")
+app.include_router(vowel_test.router, prefix="/api")
+app.include_router(speech_test.router, prefix="/api")
+app.include_router(drawing_test.router, prefix="/api")
+app.include_router(tapping_test.router, prefix="/api")
 
 @app.on_event("startup")
 async def startup_event():
